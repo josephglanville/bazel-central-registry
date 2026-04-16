@@ -1,0 +1,16 @@
+{
+    "homepage": "https://github.com/thom311/libnl",
+    "maintainers": [
+        {
+            "email": "jglanville@nvidia.com",
+            "name": "Joseph Glanville"
+        }
+    ],
+    "repository": [
+        "github:thom311/libnl"
+    ],
+    "versions": [
+        "3.12.0"
+    ],
+    "yanked_versions": {}
+}

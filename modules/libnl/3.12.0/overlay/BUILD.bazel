@@ -1,0 +1,268 @@
+load("@bison//:bison.bzl", "bison")
+load("@flex//:flex.bzl", "flex")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+licenses(["notice"])
+
+exports_files([
+    "COPYING",
+    "COPYING.LESSER",
+])
+
+COMMON_COPTS = [
+    "-std=gnu11",
+    "-Wno-deprecated-non-prototype",
+    "-Wno-unused-but-set-variable",
+]
+
+COMMON_DEFINES = [
+    "_NL_PKGLIBDIR=\\\"/usr/lib/libnl\\\"",
+    "_NL_SYSCONFDIR_LIBNL=\\\"/etc/libnl\\\"",
+]
+
+COMMON_INCLUDES = [
+    "include/linux-private",
+    "include",
+    "third_party/c-list/src",
+]
+
+LINUX_COMPATIBLE = ["@platforms//os:linux"]
+
+CORE_SRCS = [
+    "lib/addr.c",
+    "lib/attr.c",
+    "lib/cache.c",
+    "lib/cache_mngr.c",
+    "lib/cache_mngt.c",
+    "lib/data.c",
+    "lib/error.c",
+    "lib/handlers.c",
+    "lib/hash.c",
+    "lib/hashtable.c",
+    "lib/mpls.c",
+    "lib/msg.c",
+    "lib/nl.c",
+    "lib/object.c",
+    "lib/socket.c",
+    "lib/utils.c",
+    "lib/version.c",
+]
+
+CORE_PRIVATE_HDRS = [
+    "lib/hashtable-api.h",
+    "lib/mpls.h",
+    "lib/nl-core.h",
+]
+
+PUBLIC_HDRS = glob([
+    "include/netlink/**/*.h",
+])
+
+PRIVATE_HDRS = glob([
+    "include/base/**/*.h",
+    "include/linux-private/**/*.h",
+    "include/nl-aux-core/**/*.h",
+    "include/nl-aux-route/**/*.h",
+    "include/nl-aux-xfrm/**/*.h",
+    "include/nl-priv-dynamic-core/**/*.h",
+    "include/nl-priv-dynamic-route/**/*.h",
+    "include/nl-priv-static-route/**/*.h",
+]) + [
+    "include/config.h",
+    "include/nl-default.h",
+    "third_party/c-list/src/c-list.h",
+]
+
+bison(
+    name = "pktloc_syntax",
+    srcs = ["lib/route/pktloc_syntax.y"],
+    outs = [
+        "lib/route/pktloc_syntax.c",
+        "lib/route/pktloc_syntax.h",
+    ],
+    args = [
+        "-o",
+        "$(execpath lib/route/pktloc_syntax.c)",
+        "-d",
+        "$(execpath lib/route/pktloc_syntax.y)",
+    ],
+    target_compatible_with = LINUX_COMPATIBLE,
+)
+
+flex(
+    name = "pktloc_grammar",
+    srcs = [
+        "lib/route/pktloc_grammar.l",
+        ":pktloc_syntax",
+    ],
+    outs = [
+        "lib/route/pktloc_grammar.c",
+        "lib/route/pktloc_grammar.h",
+    ],
+    args = [
+        "--header-file=$(execpath lib/route/pktloc_grammar.h)",
+        "-o",
+        "$(execpath lib/route/pktloc_grammar.c)",
+        "$(execpath lib/route/pktloc_grammar.l)",
+    ],
+    target_compatible_with = LINUX_COMPATIBLE,
+)
+
+bison(
+    name = "ematch_syntax",
+    srcs = ["lib/route/cls/ematch_syntax.y"],
+    outs = [
+        "lib/route/cls/ematch_syntax.c",
+        "lib/route/cls/ematch_syntax.h",
+    ],
+    args = [
+        "-o",
+        "$(execpath lib/route/cls/ematch_syntax.c)",
+        "-d",
+        "$(execpath lib/route/cls/ematch_syntax.y)",
+    ],
+    target_compatible_with = LINUX_COMPATIBLE,
+)
+
+flex(
+    name = "ematch_grammar",
+    srcs = [
+        "lib/route/cls/ematch_grammar.l",
+        ":ematch_syntax",
+    ],
+    outs = [
+        "lib/route/cls/ematch_grammar.c",
+        "lib/route/cls/ematch_grammar.h",
+    ],
+    args = [
+        "--header-file=$(execpath lib/route/cls/ematch_grammar.h)",
+        "-o",
+        "$(execpath lib/route/cls/ematch_grammar.c)",
+        "$(execpath lib/route/cls/ematch_grammar.l)",
+    ],
+    target_compatible_with = LINUX_COMPATIBLE,
+)
+
+cc_library(
+    name = "libnl",
+    srcs = CORE_SRCS + CORE_PRIVATE_HDRS,
+    hdrs = PUBLIC_HDRS + PRIVATE_HDRS,
+    copts = COMMON_COPTS,
+    defines = COMMON_DEFINES,
+    includes = COMMON_INCLUDES,
+    linkopts = ["-pthread"],
+    target_compatible_with = LINUX_COMPATIBLE,
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "libnl-genl",
+    srcs = glob(["lib/genl/*.c"]) + ["lib/genl/nl-genl.h"],
+    copts = COMMON_COPTS,
+    defines = COMMON_DEFINES,
+    includes = COMMON_INCLUDES,
+    target_compatible_with = LINUX_COMPATIBLE,
+    visibility = ["//visibility:public"],
+    deps = [":libnl"],
+)
+
+cc_library(
+    name = "libnl-idiag",
+    srcs = glob(["lib/idiag/*.c"]) + ["lib/idiag/nl-idiag.h"],
+    copts = COMMON_COPTS,
+    defines = COMMON_DEFINES,
+    includes = COMMON_INCLUDES,
+    target_compatible_with = LINUX_COMPATIBLE,
+    visibility = ["//visibility:public"],
+    deps = [":libnl"],
+)
+
+cc_library(
+    name = "libnl-route",
+    srcs = glob([
+        "lib/fib_lookup/*.c",
+        "lib/route/**/*.c",
+    ]) + [
+        "lib/route/cls/ematch_grammar.c",
+        "lib/route/cls/ematch_grammar.h",
+        "lib/route/cls/ematch_syntax.c",
+        "lib/route/cls/ematch_syntax.h",
+        "lib/route/pktloc_grammar.c",
+        "lib/route/pktloc_grammar.h",
+        "lib/route/pktloc_syntax.c",
+        "lib/route/pktloc_syntax.h",
+    ],
+    copts = COMMON_COPTS + [
+        "-Wno-register",
+        "-Wno-unused-function",
+    ],
+    defines = COMMON_DEFINES,
+    includes = COMMON_INCLUDES + [
+        "lib/route",
+        "lib/route/cls",
+    ],
+    target_compatible_with = LINUX_COMPATIBLE,
+    visibility = ["//visibility:public"],
+    deps = [":libnl"],
+)
+
+cc_library(
+    name = "libnl-nf",
+    srcs = glob(["lib/netfilter/*.c"]) + ["lib/netfilter/nl-netfilter.h"],
+    copts = COMMON_COPTS,
+    defines = COMMON_DEFINES,
+    includes = COMMON_INCLUDES,
+    target_compatible_with = LINUX_COMPATIBLE,
+    visibility = ["//visibility:public"],
+    deps = [
+        ":libnl",
+        ":libnl-route",
+    ],
+)
+
+cc_library(
+    name = "libnl-xfrm",
+    srcs = glob(["lib/xfrm/*.c"]) + ["lib/xfrm/nl-xfrm.h"],
+    copts = COMMON_COPTS,
+    defines = COMMON_DEFINES,
+    includes = COMMON_INCLUDES,
+    target_compatible_with = LINUX_COMPATIBLE,
+    visibility = ["//visibility:public"],
+    deps = [":libnl"],
+)
+
+alias(
+    name = "libnl-3",
+    actual = ":libnl",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "libnl-genl-3",
+    actual = ":libnl-genl",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "libnl-idiag-3",
+    actual = ":libnl-idiag",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "libnl-route-3",
+    actual = ":libnl-route",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "libnl-nf-3",
+    actual = ":libnl-nf",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "libnl-xfrm-3",
+    actual = ":libnl-xfrm",
+    visibility = ["//visibility:public"],
+)

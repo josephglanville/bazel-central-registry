@@ -1,0 +1,10 @@
+{
+    "url": "https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz",
+    "integrity": "sha256-/FHKcZbxo/X99v/ThktQ9PnAIzO+KL5O7KBX4QPA3Rg=",
+    "strip_prefix": "libnl-3.12.0",
+    "overlay": {
+        "BUILD.bazel": "sha256-CEOWclv0ANmy8H+z3PMMSqoYoPbP/KiSGeThwvt24V0=",
+        "MODULE.bazel": "sha256-A3l2oFeBqq5+dbsQ5XIASaHYZxRnmR3y3LqkJY6NWfU=",
+        "include/config.h": "sha256-nsptC18VNrEzlG/CP62s33O9S0QZiOFlFsLmhPYP5xs="
+    }
+}
